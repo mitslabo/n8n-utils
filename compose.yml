@@ -7,7 +7,7 @@ services:
         - HTTPS_PROXY=$HTTPS_PROXY
         - NO_PROXY=$NO_PROXY
     ports:
-      - "8000:8000"
+      - "${PORT:-8000}:8000"
     volumes:
       - uploads:/app/uploads
     restart: unless-stopped
