@@ -23,11 +23,15 @@ def _decode(value: bytes, charset: str) -> str:
     except (UnicodeDecodeError, LookupError):
         return value.decode("latin-1")
 def _sniff_boundary(body: bytes) -> bytes:
-    """The "form-data" field starts with "--<boundary>\\r\\n..."."""
-    end = body.find(b"\n", 2) if body[:2] == b"--" else -1
-    if end == -1:
+    """Extract the boundary from the first multipart delimiter line."""
+    candidate = body.lstrip(b"\xef\xbb\xbf\r\n \t")
+    if not candidate.startswith(b"--"):
         raise HTTPException(400, 'Could not detect the boundary inside the "form-data" field')
-    return body[2:end].rstrip(b"\r")
+    line_end = candidate.find(b"\n")
+    boundary = candidate[2:line_end].rstrip(b"\r") if line_end >= 0 else b""
+    if not boundary or b"\r" in boundary or b"\n" in boundary:
+        raise HTTPException(400, 'Could not detect the boundary inside the "form-data" field')
+    return boundary
 
 
 def _outer_boundary(body: bytes) -> bytes:
@@ -69,7 +73,7 @@ async def parse_multipart(request: Request) -> FormData:
     if not form_data_bytes:
         raise HTTPException(400, 'multipart/form-data must contain a "form-data" field')
 
-    body = bytes(form_data_bytes)
+    body = bytes(form_data_bytes).lstrip(b"\xef\xbb\xbf\r\n \t")
     boundary = _sniff_boundary(body)
     items: list[tuple[str, object]] = []
     hname, hvalue, part_headers = bytearray(), bytearray(), {}
