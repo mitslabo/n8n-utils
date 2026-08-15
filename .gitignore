@@ -11,3 +11,5 @@ wheels/
 
 # Uploaded files (server runtime storage)
 uploads/
+
+.env

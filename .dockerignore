@@ -5,3 +5,5 @@ uploads/
 .git/
 .gitignore
 *.pyc
+
+*.env

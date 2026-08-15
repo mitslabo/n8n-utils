@@ -5,6 +5,7 @@
 - Files are deleted after the download response completes.
 """
 
+import os
 import uuid
 from pathlib import Path
 from threading import Lock
@@ -12,7 +13,6 @@ from threading import Lock
 from fastapi import APIRouter, BackgroundTasks, HTTPException, Request
 from fastapi.responses import FileResponse
 from starlette.datastructures import UploadFile as StarletteUploadFile
-from starlette.datastructures import URL
 
 from tools.form_parser.multipart import parse_multipart
 
@@ -33,15 +33,11 @@ def _cleanup_file(file_id: str) -> None:
         info["path"].unlink(missing_ok=True)
 
 
-def _download_url(request: Request, file_id: str) -> str:
-    url = URL(str(request.url_for("form_parser_download", file_id=file_id)))
-    forwarded_host = request.headers.get("x-forwarded-host")
-    forwarded_proto = request.headers.get("x-forwarded-proto")
-    if forwarded_host:
-        url = url.replace(netloc=forwarded_host.split(",", 1)[0].strip())
-    if forwarded_proto:
-        url = url.replace(scheme=forwarded_proto.split(",", 1)[0].strip())
-    return str(url)
+def _download_url(file_id: str) -> str:
+    base_url = os.environ.get("DOWNLOAD_BASE_URL", "").rstrip("/")
+    if not base_url:
+        raise HTTPException(status_code=500, detail="DOWNLOAD_BASE_URL is not configured")
+    return f"{base_url}/{TOOL_NAME}/download/{file_id}"
 
 
 @router.post("/upload", name="form_parser_upload")
@@ -74,7 +70,7 @@ async def upload(request: Request):
                     "filename": value.filename,
                     "content_type": value.content_type,
                     "size": info["size"],
-                    "download_url": _download_url(request, file_id),
+                    "download_url": _download_url(file_id),
                 }
             )
         elif isinstance(value, dict):

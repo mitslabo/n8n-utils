@@ -20,8 +20,10 @@ For local execution, Python 3.13 or later and [uv](https://docs.astral.sh/uv/) a
 ## Quick Start
 
 ```sh
-docker compose up --build
+DOWNLOAD_BASE_URL=https://api.example.com docker compose up --build
 ```
+
+`DOWNLOAD_BASE_URL` is required. The server does not infer the URL from request or proxy headers.
 
 Open the API documentation at <http://localhost:8000/docs>.
 
@@ -61,7 +63,7 @@ Example response:
 			"filename": "wav",
 			"content_type": "audio/wav",
 			"size": 107165038,
-			"download_url": "http://localhost:8000/form-parser/download/<id>"
+			"download_url": "https://api.example.com/form-parser/download/<id>"
 		}
 	]
 }
