@@ -30,6 +30,11 @@ def _sniff_boundary(body: bytes) -> bytes:
     return body[2:end].rstrip(b"\r")
 
 
+def _outer_boundary(body: bytes) -> bytes:
+    """Read the actual outer delimiter instead of trusting a mismatched header."""
+    return _sniff_boundary(body)
+
+
 def _extract_form_data_field(boundary: bytes) -> tuple[MultipartParser, bytearray]:
     """Extract the raw data for the field named "form-data"."""
     hname, hvalue, part_headers = bytearray(), bytearray(), {}
@@ -57,9 +62,9 @@ async def parse_multipart(request: Request) -> FormData:
     if content_type != b"multipart/form-data" or b"boundary" not in params:
         raise HTTPException(400, "Content-Type must be multipart/form-data with a boundary")
 
-    outer_parser, form_data_bytes = _extract_form_data_field(params[b"boundary"])
-    async for chunk in request.stream():
-        outer_parser.write(chunk)
+    raw_body = await request.body()
+    outer_parser, form_data_bytes = _extract_form_data_field(_outer_boundary(raw_body))
+    outer_parser.write(raw_body)
     outer_parser.finalize()
     if not form_data_bytes:
         raise HTTPException(400, 'multipart/form-data must contain a "form-data" field')
