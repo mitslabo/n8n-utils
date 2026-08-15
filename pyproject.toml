@@ -1,0 +1,12 @@
+[project]
+name = "n8n-utils"
+version = "0.1.0"
+description = "FastAPI utilities for parsing n8n multipart/form-data uploads"
+readme = "README.md"
+license = { file = "LICENSE" }
+requires-python = ">=3.13"
+dependencies = [
+    "fastapi>=0.115.0",
+    "python-multipart>=0.0.9",
+    "uvicorn>=0.30.0",
+]
